@@ -1,0 +1,149 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kirana Word Master</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#d92b8a"><style>
+*{box-sizing:border-box;margin:0;font-family:"Baloo 2",ui-rounded,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
+:root{--a:#ff4fa8;--b:#6b2fb3;--g:#ffd23f}
+body{height:100dvh;overflow:hidden;background:#2a1050;color:#fff}
+#bg,#app{position:fixed;inset:0;max-width:520px;margin:auto}
+#bg{background:linear-gradient(hsl(var(--h,205) 85% 68%),var(--b) 80%)}
+#bg:before,#bg:after{content:"";position:absolute;inset:45% 0 0;background:hsl(var(--h,205) 45% 42%);clip-path:polygon(0 45%,22% 8%,40% 40%,68% 0,100% 38%,100% 100%,0 100%)}
+#bg:after{top:70%;background:#35145f;clip-path:polygon(0 30%,35% 5%,60% 35%,82% 12%,100% 28%,100% 100%,0 100%)}
+#app{display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));overflow:auto;animation:in .25s}
+@keyframes in{from{opacity:0}}
+button{border:0;border-radius:30px;padding:10px 16px;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(var(--a),#c81f7e);box-shadow:0 4px 0 #0004;cursor:pointer;flex:none}
+button:active{transform:translateY(3px);box-shadow:none}
+.big{font-size:22px;background:linear-gradient(#ffe36b,#f5a800);color:#4b1672}
+.row{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:#fff;color:#3b1466;border-radius:16px;padding:10px 14px;flex:none}
+h2{text-align:center;text-shadow:0 2px #0005}
+#logo{width:min(52vw,210px,30dvh);margin:auto;border-radius:22%;flex:none}
+#board{flex:1;min-height:120px;display:flex;align-items:center;justify-content:center}
+#grid{display:grid;gap:3px}
+.c{background:#fffd;border-radius:6px;display:grid;place-items:center;font-weight:900;color:#fff;box-shadow:0 3px 0 #0003}
+.c.on{background:linear-gradient(#a855f7,var(--b));animation:pop .5s}
+@keyframes pop{50%{transform:scale(1.25);box-shadow:0 0 18px var(--g)}}
+#prev{height:34px;text-align:center;font-size:24px;font-weight:900;letter-spacing:4px;flex:none}
+#wheel{position:relative;width:min(70vw,260px,34dvh);aspect-ratio:1;margin:auto;touch-action:none;background:#fff9;border-radius:50%;flex:none}
+#wheel svg{position:absolute;inset:0;pointer-events:none}
+.l{position:absolute;width:24%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(20px,7vw,32px);font-weight:900;color:var(--b);background:radial-gradient(circle at 35% 30%,#fff,#e9d5ff);box-shadow:0 4px 0 #7e3bbd;transform:translate(-50%,-50%);pointer-events:none}
+.l.s{background:var(--a);color:#fff}
+.shake{animation:sh .3s}@keyframes sh{25%{translate:-9px}75%{translate:9px}}
+.fx{position:fixed;top:-12px;width:9px;height:14px;animation:fall 2s forwards;pointer-events:none}@keyframes fall{to{top:105%;rotate:700deg}}
+#toast{position:fixed;top:12%;left:50%;translate:-50%;background:#2a1050;border:2px solid var(--g);border-radius:20px;padding:8px 16px;display:none;z-index:9;width:max-content;max-width:90%;text-align:center}
+</style></head><body><div id="bg"></div><main id="app"></main><div id="toast"></div><script>
+//DATA
+const RAW={Hewan:"ayam:unggas ternak;ikan:hewan bersirip di air;sapi:ternak penghasil susu;kuda:hewan tunggangan;rusa:hewan bertanduk cabang;ular:reptil tanpa kaki;lele:ikan berkumis;itik:bebek;kera:monyet;singa:kucing besar bersurai;semut:serangga kecil berkoloni;lalat:serangga bersayap;udang:hewan air bersungut;lebah:serangga penghasil madu;tikus:hewan pengerat;domba:ternak berbulu tebal;gajah:hewan berbelalai;panda:beruang hitam putih;bebek:unggas air;kambing:ternak pemakan rumput",Buah:"apel:buah bulat renyah;nanas:buah bersisik;duku:buah kecil manis;salak:buah berkulit sisik;nangka:buah besar bergetah;jambu:buah berbiji banyak;pala:buah rempah;sawo:buah cokelat manis;mangga:buah tropis manis;jeruk:buah kaya vitamin C",Sayuran:"bayam:sayuran daun hijau;sawi:sayuran berdaun lebar;kol:kubis;labu:sayur berkulit keras;tomat:buah sayur merah;pare:sayur pahit",Makanan:"nasi:beras yang dimasak;roti:makanan dari tepung;sate:daging tusuk bakar;soto:sup berkuah khas;bakso:bola daging;tahu:olahan kedelai;keju:olahan susu;madu:cairan manis dari lebah;gula:pemanis;garam:bumbu asin;telur:hasil unggas",Minuman:"air:cairan untuk diminum;teh:seduhan daun teh;kopi:seduhan biji kopi;susu:cairan bergizi;jamu:ramuan tradisional;sirup:cairan gula pekat",Tumbuhan:"padi:tanaman penghasil beras;jati:pohon berkayu kuat;daun:bagian hijau tumbuhan;akar:bagian penyerap air;bunga:kembang;rumput:tanaman kecil hijau;bambu:tanaman beruas;kayu:batang pohon;duri:bagian runcing;sagu:tepung dari pohon rumbia",Benda:"meja:perabot berkaki;buku:lembaran berjilid;pena:alat tulis;tas:wadah bawaan;topi:penutup kepala;sapu:alat pembersih;palu:alat pemukul;paku:logam runcing;tali:pengikat;lampu:alat penerang;kaca:benda bening;peta:gambar wilayah;pintu:jalan masuk;kursi:tempat duduk;sendok:alat makan;gelas:wadah minum;baju:pakaian atas;sepatu:alas kaki",Alam:"laut:perairan asin luas;gunung:bukit sangat tinggi;bukit:dataran tinggi;awan:gumpalan uap di langit;hujan:air dari langit;api:panas menyala;batu:benda padat keras;pasir:butiran batu;sungai:aliran air;danau:genangan air luas;bulan:satelit bumi;bintang:benda langit bercahaya;angin:udara bergerak;tanah:permukaan bumi;pulau:daratan dikelilingi air;hutan:kawasan penuh pohon",Profesi:"guru:pengajar;petani:pengolah lahan;nelayan:penangkap ikan;dokter:ahli pengobatan;pilot:penerbang pesawat;koki:juru masak;sopir:pengemudi;penari:orang yang menari",Transportasi:"kapal:kendaraan air;mobil:kendaraan roda empat;becak:kendaraan kayuh;perahu:kapal kecil;kereta:kendaraan di rel;sepeda:kendaraan kayuh roda dua;delman:kereta kuda",Tempat:"kota:daerah ramai;desa:wilayah pedesaan;pasar:tempat jual beli;rumah:tempat tinggal;taman:kebun hiasan;candi:bangunan kuno;toko:tempat berjualan;sawah:lahan tanam padi;kebun:lahan tanaman;pantai:tepi laut","Kata umum":"aku:saya;ibu:orang tua perempuan;adik:saudara lebih muda;kaki:anggota untuk berjalan;mata:alat melihat;hati:organ tubuh;nama:sebutan;lama:panjang waktunya;sama:serupa;masa:waktu;satu:angka 1;dua:angka 2;lima:angka 5;biru:warna langit;ungu:warna campuran merah biru;merah:warna darah;suka:senang;duka:sedih;rasa:tanggapan indra;sari:inti;raja:penguasa kerajaan;ratu:penguasa perempuan;kita:aku dan kamu;kami:aku dan mereka;tari:gerak berirama;lari:melangkah cepat;rapi:teratur;damai:tenteram;indah:elok;sinar:cahaya;aman:bebas bahaya;iman:keyakinan;ilmu:pengetahuan;mimpi:bunga tidur;tamu:pendatang berkunjung;muda:belum tua;tua:sudah lanjut umur"};
+const DICT={};for(const c in RAW)RAW[c].split(";").forEach(x=>{const[w,a]=x.split(":");DICT[w.toUpperCase()]={c,a}});
+const W=Object.keys(DICT);
+const cnt=w=>{const o={};for(const l of w)o[l]=(o[l]||0)+1;return o};
+const C=W.map(cnt),fits=(c,p)=>Object.keys(c).every(l=>c[l]<=(p[l]||0));
+function cross(words){
+ const g={},put=[],at=(x,y)=>g[x+","+y];
+ const add=(w,x,y,d)=>{[...w].forEach((l,i)=>g[(x+(d?0:i))+","+(y+(d?i:0))]=l);put.push({w,x,y,d})};
+ const ok=(w,x,y,d)=>{const dx=d?0:1,dy=d?1:0;if(at(x-dx,y-dy)||at(x+dx*w.length,y+dy*w.length))return 0;let hit=0;
+  for(let i=0;i<w.length;i++){const a=x+dx*i,b=y+dy*i,v=at(a,b);if(v){if(v!==w[i])return 0;hit++}else if(at(a+dy,b+dx)||at(a-dy,b-dx))return 0}
+  const k=Object.keys(g).map(s=>s.split(",").map(Number)).concat([[x,y],[x+dx*(w.length-1),y+dy*(w.length-1)]]);
+  const span=j=>Math.max(...k.map(p=>p[j]))-Math.min(...k.map(p=>p[j]))+1;
+  return hit&&hit<w.length&&span(0)<=9&&span(1)<=9};
+ add(words[0],0,0,0);
+ for(const w of words.slice(1)){let done=0;for(const p of put.slice()){const d=1-p.d;for(let i=0;i<p.w.length&&!done;i++)for(let j=0;j<w.length&&!done;j++)if(p.w[i]===w[j]){const x=p.x+(p.d?0:i)-(d?0:j),y=p.y+(p.d?i:0)-(d?j:0);if(ok(w,x,y,d)){add(w,x,y,d);done=1}}if(done)break}}
+ const mx=Math.min(...put.map(p=>p.x)),my=Math.min(...put.map(p=>p.y));put.forEach(p=>{p.x-=mx;p.y-=my});return put}
+let POOL;
+function pool(){if(POOL)return POOL;const seen={};POOL=[];
+ for(let i=0;i<W.length;i++)for(let j=i;j<W.length;j++){const u={...C[i]};for(const l in C[j])u[l]=Math.max(u[l]||0,C[j][l]);
+  const letters=Object.keys(u).sort().map(l=>l.repeat(u[l])).join("");if(letters.length>7||letters.length<3||seen[letters])continue;seen[letters]=1;
+  const all=W.filter((w,k)=>fits(C[k],u)).sort((a,b)=>b.length-a.length);if(all.length>1&&cross(all).length>1)POOL.push({letters,all})}
+ POOL.sort((a,b)=>a.letters.length-b.letters.length||a.all.length-b.all.length);return POOL}
+function level(n){const P=pool(),N=P.length;
+ const tier=n<=20?[0,.15]:n<=50?[.15,.35]:n<=100?[.35,.65]:n<=300?[.65,.85]:[.85,1];
+ const lo=Math.floor(tier[0]*N),len=Math.floor(tier[1]*N)-lo,start=n<=20?1:n<=50?21:n<=100?51:n<=300?101:301;
+ const s=P[lo+(n-start)%len],max=n<=20?4:n<=50?5:n<=100?6:8;
+ const put=cross(s.all).slice(0,max);/* prefix of a crossword stays connected */
+ return{letters:s.letters,put,bonus:s.all.filter(w=>!put.some(p=>p.w===w)),reward:10+put.length*3}}
+//UI
+const $=s=>document.querySelector(s),app=$("#app");
+const DEF={lv:1,coin:150,stars:{},found:{},sfx:1,music:0,vib:1,theme:0,timed:0,av:0,streak:0,login:"",daily:"",bonus:0,words:0,hints:0,cur:null,themes:[0]};
+let S;try{S={...DEF,...JSON.parse(localStorage.kwm||"{}")}}catch(e){S={...DEF}}
+const save=()=>{try{localStorage.kwm=JSON.stringify(S)}catch(e){}};
+const day=(o=0)=>new Date(Date.now()+o*864e5).toLocaleDateString("sv");
+const THEMES=[["Pink",'#ff4fa8','#6b2fb3'],["Samudra",'#1c9be8','#173f8f'],["Zamrud",'#18a674','#14525a']];
+const theme=()=>{const t=THEMES[S.theme];document.documentElement.style.setProperty("--a",t[1]);document.documentElement.style.setProperty("--b",t[2])};
+const REG=[["Indonesia",150],["Jepang",325],["Korea Selatan",260],["China",12],["Mesir",38],["Italia",100],["Prancis",220],["Inggris",195],["Amerika",25],["Keliling Dunia",280]];
+const region=n=>REG[Math.floor((n-1)/10)%10];
+let AC;
+function beep(f,d=.12,v=.12,t=0){AC=AC||new(window.AudioContext||webkitAudioContext);AC.resume();const o=AC.createOscillator(),g=AC.createGain(),a=AC.currentTime+t;o.frequency.value=f;o.type="triangle";g.gain.setValueAtTime(v,a);g.gain.exponentialRampToValueAtTime(.001,a+d);o.connect(g).connect(AC.destination);o.start(a);o.stop(a+d)}
+const snd=(...f)=>S.sfx&&f.forEach((x,i)=>beep(x,.15,.12,i*.09));
+let mi=0;setInterval(()=>{if(S.music&&AC&&!document.hidden)beep([262,330,392,440,392,330][mi++%6],.7,.035)},800);
+const buzz=p=>S.vib&&navigator.vibrate&&navigator.vibrate(p);
+let tm;function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(tm);tm=setTimeout(()=>e.style.display="none",2200)}
+function confetti(){for(let i=0;i<60;i++){const e=document.createElement("i");e.className="fx";e.style.cssText=`left:${Math.random()*100}%;background:hsl(${Math.random()*360} 90% 65%);animation-delay:${Math.random()/2}s`;document.body.append(e);setTimeout(()=>e.remove(),2600)}}
+let timer;
+function page(title,html,h){clearInterval(timer);$("#bg").style.setProperty("--h",h||205);app.innerHTML=(title?`<div class="row"><button data-go="home">Kembali</button><h2>${title}</h2><b>🪙 ${S.coin}</b></div>`:"")+html;app.style.animation="none";app.offsetWidth;app.style.animation=""}
+const AV=["👧","🧕","👦","🐱","🦄"];
+const stars=()=>Object.values(S.stars).reduce((a,b)=>a+b,0);
+const V={
+home(){page("",`<div class="row card"><button data-act="av">${AV[S.av]}</button><b>Level ${S.lv}</b><b>⭐ ${stars()}</b><b>🪙 ${S.coin}</b></div><img id="logo" src="assets/icons/icon-512.png" alt="Kirana Word Master"><button class="big" data-act="play">Mulai bermain</button><button data-act="resume">Lanjutkan</button><div class="two">${[["map","Peta petualangan"],["daily","Tantangan harian"],["dict","Kamus"],["ach","Prestasi"],["shop","Toko"],["set","Pengaturan"],["reward","Hadiah harian"],["about","Tentang"]].map(x=>`<button data-go="${x[0]}">${x[1]}</button>`).join("")}</div>`)},
+map(){page("Peta",REG.map((r,i)=>{const a=i*10+1;return`<div class="card" style="background:hsl(${r[1]} 90% 94%)"><b>${r[0]}</b><div class="row">${[...Array(10)].map((_,k)=>{const n=a+k;return`<button data-lv="${n}" ${n>S.lv?"disabled style='opacity:.35'":""}>${n}</button>`}).join("")}</div>${S.stars[a]?"⭐".repeat(S.stars[a]):""}</div>`}).join("")+(S.lv>100?`<button data-lv="${S.lv}">Lanjut level ${S.lv}</button>`:""))},
+daily(){if(S.daily===day())return page("Harian",`<div class="card">Tantangan hari ini selesai. Kembali besok.</div>`);start(21+Math.floor(Date.now()/864e5)%280,true)},
+reward(){const got=S.login===day();page("Hadiah harian",`<div class="card">Runtutan login: <b>${S.streak} hari</b></div><button class="big" data-act="claim">${got?"Sudah diambil":"Ambil hadiah"}</button>`)},
+dict(cat){const l=W.filter(w=>S.found[w]&&(!cat||DICT[w].c===cat)).sort();page("Kamus",`<div class="row">${["",...Object.keys(RAW)].map(c=>`<button data-cat="${c}">${c||"Semua"}</button>`).join("")}</div>`+(l.map(w=>`<div class="card"><b>${w}</b> (${DICT[w].c})<br>${DICT[w].a}</div>`).join("")||`<div class="card">Belum ada kata${cat?" di kategori ini":""}. Temukan kata saat bermain.</div>`))},
+ach(){const done=Object.keys(S.stars).length;page("Prestasi",[["Langkah pertama",done,1],["Penjelajah",done,25],["Seratus level",done,100],["Kolektor kata",Object.keys(S.found).length,100],["Pemburu bonus",S.bonus,20],["Setia 7 hari",S.streak,7]].map((a,i)=>`<div class="card row"><b>${a[0]}</b><span>${Math.min(a[1],a[2])}/${a[2]}</span>${S["a"+i]?"✅":a[1]>=a[2]?`<button data-ach="${i}">Ambil 50 🪙</button>`:"🔒"}</div>`).join("")+`<div class="card">Kata ditemukan: ${S.words}<br>Bonus: ${S.bonus}<br>Petunjuk dipakai: ${S.hints}<br>Level selesai: ${done}<br>Riwayat: ${Object.keys(S.stars).slice(-10).join(", ")||"-"}</div>`)},
+shop(){page("Toko",THEMES.map((t,i)=>`<div class="card row"><b>Tema ${t[0]}</b><button data-th="${i}">${S.theme===i?"Dipakai":S.themes.includes(i)?"Pakai":"Beli 200 🪙"}</button></div>`).join(""))},
+set(){page("Pengaturan",[["sfx","Efek suara"],["music","Musik"],["vib","Getaran"],["timed","Tantangan waktu"]].map(o=>`<div class="card row"><b>${o[1]}</b><button data-tg="${o[0]}">${S[o[0]]?"ON":"OFF"}</button></div>`).join("")+`<button data-act="reset">Reset progres</button>`)},
+about(){page("Tentang",`<div class="card"><h2 style="text-shadow:none">Kirana Word Master</h2>Developer: <b>KIRANA CANTIK</b><br>Versi 1.0.0<br>Game puzzle kata bahasa Indonesia yang bisa dimainkan tanpa internet.</div>`)}};
+let G;
+function start(n,daily){const L=level(n),key=(daily?"d"+day():"l")+n;
+ if(!S.cur||S.cur.key!==key)S.cur={key,n,daily:!!daily,got:[],open:[],used:0};
+ G={L,n,daily,order:[...L.letters],cells:{},sel:[],t:120};
+ L.put.forEach(p=>[...p.w].forEach((l,i)=>G.cells[(p.x+(p.d?0:i))+","+(p.y+(p.d?i:0))]=l));shuffle();draw();
+ if(S.timed)timer=setInterval(()=>{if(--G.t<=0){clearInterval(timer);S.cur=null;save();toast("Waktu habis, coba lagi");V.home()}else $("#time").textContent=G.t+" dtk"},1000)}
+const keys=p=>[...p.w].map((_,i)=>(p.x+(p.d?0:i))+","+(p.y+(p.d?i:0)));
+function shuffle(){G.order.sort(()=>Math.random()-.5)}
+function draw(){const keep=timer,c=S.cur;
+ const cols=Math.max(...Object.keys(G.cells).map(k=>+k.split(",")[0]))+1,rows=Math.max(...Object.keys(G.cells).map(k=>+k.split(",")[1]))+1;
+ app.innerHTML=`<div class="row"><button data-go="home">Menu</button><b>${G.daily?"Harian":"Level "+G.n}<br><small>${region(G.n)[0]}</small></b><span id="time">${S.timed?G.t+" dtk":""}</span><button data-tg="sfx">${S.sfx?"🔊":"🔇"}</button><b>🪙 ${S.coin}</b></div><div>Kata: ${G.L.put.filter(p=>c.got.includes(p.w)).length}/${G.L.put.length}</div><div id="board"><div id="grid"></div></div><div id="prev"></div><div id="wheel"><svg viewBox="0 0 100 100"><polyline fill="none" stroke="#ff4fa8" stroke-width="3" stroke-linecap="round"/></svg>${G.order.map((l,i)=>{const[x,y]=pos(i);return`<div class="l" style="left:${x}%;top:${y}%">${l}</div>`}).join("")}</div><div class="row"><button data-hint="25">Huruf 25</button><button data-hint="40">Target 40</button><button data-hint="80">Buka 80</button><button data-act="mix">Acak</button></div>`;
+ $("#bg").style.setProperty("--h",region(G.n)[1]);grid(cols,rows);wheel()}
+const pos=i=>{const a=i/G.order.length*6.283-1.571;return[50+36*Math.cos(a),50+36*Math.sin(a)]};
+function grid(cols,rows,fresh=[]){const b=$("#board"),s=Math.max(18,Math.min(42,(b.clientWidth-3*cols)/cols,(b.clientHeight-3*rows)/rows)),g=$("#grid");g.style.gridTemplate=`repeat(${rows},${s}px)/repeat(${cols},${s}px)`;
+ g.innerHTML=Object.entries(G.cells).map(([k,l])=>{const[x,y]=k.split(",").map(Number),on=S.cur.open.includes(k);return`<div class="c ${on&&(!fresh.length||fresh.includes(k))?"on":""}" style="grid-area:${y+1}/${x+1};font-size:${s*.6}px;${on?"background:var(--b)":""}">${on?l:""}</div>`}).join("")}
+function wheel(){const w=$("#wheel");let down=0;
+ const paint=()=>{w.querySelectorAll(".l").forEach((e,i)=>e.classList.toggle("s",G.sel.includes(i)));$("#prev").textContent=G.sel.map(i=>G.order[i]).join("")};
+ const move=e=>{if(!down)return;const r=w.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;
+  G.order.forEach((_,i)=>{const[a,b]=pos(i);if(Math.hypot(x-a,y-b)<12){if(!G.sel.includes(i)){G.sel.push(i);snd(400+G.sel.length*70)}else if(G.sel.at(-2)===i)G.sel.pop()}});
+  paint();w.querySelector("polyline").setAttribute("points",G.sel.map(i=>pos(i).join()).concat(x+","+y).join(" "))};
+ const end=()=>{if(!down)return;down=0;const word=G.sel.map(i=>G.order[i]).join("");G.sel=[];w.querySelector("polyline").setAttribute("points","");paint();if(word.length>1)check(word)};
+ w.onpointerdown=e=>{down=1;G.sel=[];w.setPointerCapture(e.pointerId);move(e)};w.onpointermove=move;w.onpointerup=end;w.onpointercancel=end}
+const found=w=>{if(!S.found[w]){S.found[w]=1}S.words++};
+function check(word){const c=S.cur,p=G.L.put.find(p=>p.w===word);
+ if(c.got.includes(word))return toast("Sudah ditemukan");
+ if(p){c.got.push(word);found(word);snd(523,659,784);buzz(30);toast(word+": "+DICT[word].a);open(keys(p))}
+ else if(G.L.bonus.includes(word)){c.got.push(word);found(word);S.bonus++;S.coin+=5;snd(880,1175);toast("Kata bonus +5 🪙");save();draw()}
+ else{snd(180,130);buzz([60,40,60]);$("#wheel").classList.add("shake");setTimeout(()=>$("#wheel")?.classList.remove("shake"),350)}}
+function open(k){const c=S.cur,fresh=k.filter(x=>!c.open.includes(x));c.open.push(...fresh);
+ G.L.put.forEach(p=>{if(!c.got.includes(p.w)&&keys(p).every(x=>c.open.includes(x))){c.got.push(p.w);found(p.w)}});
+ save();draw();const[cl,rw]=[1,2].map((_,j)=>Math.max(...Object.keys(G.cells).map(x=>+x.split(",")[j]))+1);grid(cl,rw,fresh);
+ if(G.L.put.every(p=>c.got.includes(p.w)))win()}
+function win(){clearInterval(timer);const c=S.cur,st=c.used===0?3:c.used<3?2:1;let r=G.L.reward;
+ if(G.daily){if(S.daily===day())r=0;else{r+=50;S.daily=day()}}
+ else{if(S.stars[G.n])r=0;S.stars[G.n]=Math.max(st,S.stars[G.n]||0);S.lv=Math.max(S.lv,G.n+1)}
+ S.coin+=r;S.cur=null;save();snd(523,659,784,1047,1319);confetti();
+ const n=G.n,d=G.daily;setTimeout(()=>{page("",`<div style="margin:auto;text-align:center" class="card"><h1>Level selesai!</h1><h1>${"⭐".repeat(st)}</h1><p>+${r} 🪙</p>${d?"":`<button class="big" data-lv="${n+1}">Level ${n+1}</button>`} <button data-go="home">Menu</button></div>`,region(n)[1])},900)}
+function hint(cost){const c=S.cur,left=G.L.put.filter(p=>!c.got.includes(p.w));if(!left.length)return;
+ if(S.coin<cost)return toast("Koin kurang. Cari kata bonus atau ambil hadiah harian.");
+ const p=left[0],closed=keys(p).filter(k=>!c.open.includes(k));
+ if(cost===40){const cells=[...$("#grid").children],all=Object.keys(G.cells);keys(p).forEach(k=>cells[all.indexOf(k)].style.outline="3px solid var(--g)");toast(`Cari kata ${p.w.length} huruf: ${DICT[p.w].a}`)}
+ S.coin-=cost;S.hints++;c.used++;save();
+ if(cost!==40)open(cost===25?closed.slice(0,1):closed)}
+app.onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;snd(600);
+ if(d.go)V[d.go]();else if(d.lv)start(+d.lv);else if(d.cat!==undefined)V.dict(d.cat);else if(d.hint)hint(+d.hint);
+ else if(d.tg){S[d.tg]=S[d.tg]?0:1;save();if(b.closest("#app").querySelector("#wheel"))b.textContent=S.sfx?"🔊":"🔇";else V.set()}
+ else if(d.ach){S["a"+d.ach]=1;S.coin+=50;save();V.ach()}
+ else if(d.th){const i=+d.th;if(!S.themes.includes(i)){if(S.coin<200)return toast("Koin belum cukup");S.coin-=200;S.themes.push(i)}S.theme=i;save();theme();V.shop()}
+ else if(d.act==="play")start(S.lv);
+ else if(d.act==="resume"){S.cur?start(S.cur.n,S.cur.daily):start(S.lv)}
+ else if(d.act==="mix"){shuffle();draw()}
+ else if(d.act==="av"){S.av=(S.av+1)%AV.length;save();V.home()}
+ else if(d.act==="claim"){if(S.login===day())return;S.streak=S.login===day(-1)?S.streak+1:1;S.login=day();const r=20+Math.min(S.streak,7)*5;S.coin+=r;save();toast("+"+r+" 🪙");V.reward()}
+ else if(d.act==="reset"&&confirm("Hapus semua progres?")){S={...DEF,stars:{},found:{},themes:[0]};save();theme();V.home()}};
+theme();V.home();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+</script></body></html>
